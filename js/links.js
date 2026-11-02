@@ -6,9 +6,8 @@
    The same links appear across four pages. Set a URL once here and every page
    picks it up. Anchors opt in with data-link="key".
 
-   Everything below is currently a PLACEHOLDER so the buttons are clickable
-   while the real destinations are pending. Replace each one with your actual
-   URL — nothing else in the codebase needs to change.
+   Entries marked PLACEHOLDER keep buttons clickable while their real
+   destinations are pending. Replace each with the actual URL when ready.
 
    A key left as an empty string renders as a pending link: not clickable and
    announced as unavailable, rather than an href="#" that silently jumps to
@@ -54,9 +53,9 @@
     /* the external "full portfolio" destination */
     'portfolio-external': 'https://sketchfab.com/oneraidstudio',            // PLACEHOLDER
 
-    /* pack listings — "View on MCModels" / "Get it free" */
-    'pack-iconz': 'https://mcmodels.net/',                     // PLACEHOLDER
-    'pack-claim': 'https://mcmodels.net/'                      // PLACEHOLDER
+    /* pack listings — "View on BuiltByBit" */
+    'pack-iconz': 'https://builtbybit.com/resources/all-your-iconz-120-icons-3d-models.130441/',
+    'pack-claim': 'https://builtbybit.com/resources/all-your-iconz-120-icons-3d-models.130441/' // PLACEHOLDER until Claim Iconz launches
   };
 
   var anchors = document.querySelectorAll('[data-link]');
