@@ -1,17 +1,5 @@
-/* ===========================================================================
-   ONE RAID STUDIO — releases.css
-   Only what is unique to the packs page. Shared layout lives in base.css.
-   =========================================================================== */
-
-.page-head::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(54% 62% at 80% 18%,rgba(199,41,65,.2),transparent 70%);
-}
-
-.releases{padding-block:0 var(--sec-y)}
-.releases .card__body{padding:var(--sp-5);gap:var(--sp-3)}
-
-/* three packs — never let the last card stretch to full width */
-@media (min-width:961px){
-  .releases .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-6)}
-}
+/* Hallmark · page: releases · shape: kept (packs grid, band, questions) · hero: Banner */
+/* Hallmark · waive 78 · the three h2 here are pack names inside 412px cards, the band and FAQ heads render at section size · a pack name at 52px would break across three lines in its card */
+.releases { padding-block: 0 var(--section-gap); }
+.releases .card .frame { border-bottom: 0; }
+.releases .card__title { font-size: var(--text-xl); }

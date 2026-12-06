@@ -80,7 +80,7 @@
     }
 
     var shown = visibleShots().length;
-    if (count) count.textContent = shown + (shown === 1 ? ' piece' : ' pieces') + ' — ' + LABELS[filter];
+    if (count) count.textContent = shown + (shown === 1 ? ' piece' : ' pieces') + ' in ' + LABELS[filter];
     if (empty) empty.hidden = shown > 0;
 
     if (push && window.history && history.replaceState) {
@@ -144,7 +144,7 @@
     // Reset the placeholder state so a previously-missing image doesn't
     // leave its label behind on the next one.
     lbMedia.removeAttribute('data-empty');
-    lbMedia.setAttribute('data-label', (btn.getAttribute('data-title') || '') + ' — image not added yet');
+    lbMedia.setAttribute('data-label', (btn.getAttribute('data-title') || '') + ': image not added yet');
     lbImg.style.display = '';
     // Grid previews stay small; a tile may open its original animated image.
     lbImg.src = btn.getAttribute('data-full-src') || (img ? img.getAttribute('src') : '');

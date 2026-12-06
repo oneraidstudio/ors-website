@@ -9,71 +9,6 @@
   var body = document.body;
   var root = document.documentElement;
 
-  /* ------------------------------------------------------- boot screen
-     Held for a short minimum so it can't flash on a warm cache, then
-     dismissed once the page and the web fonts are in. Hard-capped at 4s
-     so a stalled asset never keeps it up; base.css also carries an 8s
-     CSS failsafe for the case where this script never runs at all.     */
-  (function () {
-    var boot = document.querySelector('.boot');
-    if (!boot) return;
-    var fill = boot.querySelector('.boot__bar i');
-    var label = boot.querySelector('.boot__label');
-    var MIN = 200, MAX = 10000, opened = Date.now(), settled = false;
-
-    // Count what the browser is actually fetching for first paint: the eager
-    // images, the web fonts, and the load event itself. Lazy images are left
-    // out on purpose — they don't fetch until you scroll, so waiting on them
-    // would stall the bar forever.
-    var imgs = Array.prototype.filter.call(document.images, function (img) {
-      return img.getAttribute('loading') !== 'lazy';
-    });
-    var sheets = document.styleSheets.length;   // render-blocking: already in
-    var total = imgs.length + sheets + 2;       // + web fonts + the load event
-    var loaded = sheets;
-
-    function paint() {
-      var pct = Math.min(100, Math.round(loaded / total * 100));
-      if (fill) fill.style.width = pct + '%';
-      if (label) label.textContent = 'Loading ' + pct + '%';
-    }
-
-    function dismiss() {
-      if (settled) return;
-      settled = true;
-      loaded = total; paint();
-      setTimeout(function () {
-        boot.classList.add('is-done');
-        setTimeout(function () {
-          if (boot.parentNode) boot.parentNode.removeChild(boot);
-        }, 700);
-      }, Math.max(0, MIN - (Date.now() - opened)));
-    }
-
-    function step() {
-      loaded++;
-      paint();
-      if (loaded >= total) dismiss();
-    }
-
-    paint();
-    for (var i = 0; i < imgs.length; i++) {
-      (function (img) {
-        if (img.complete) { step(); return; }
-        var fired = false;
-        var once = function () { if (fired) return; fired = true; step(); };
-        img.addEventListener('load', once);
-        img.addEventListener('error', once);
-      })(imgs[i]);
-    }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(step);
-    else step();
-    if (document.readyState === 'complete') step();
-    else window.addEventListener('load', step);
-
-    setTimeout(dismiss, MAX);   // hard ceiling if an asset never resolves
-  })();
-
   /* ------------------------------------------------------ motion modes
      max    — everything, including ambient loops
      subtle — no ambient loops; hover + reveal transitions stay
@@ -125,35 +60,19 @@
       (mode === 'max' && finePointer && !prefersReduced) ? 'auto'
       : mode === 'zero' ? 'auto' : 'smooth';
 
-    if (persist) {
-      try { localStorage.setItem('ors-motion', mode); } catch (e) {}
-    }
-
-    var btns = document.querySelectorAll('[data-motion-btn]');
-    for (var i = 0; i < btns.length; i++) {
-      var on = btns[i].getAttribute('data-motion-btn') === mode;
-      btns[i].classList.toggle('is-on', on);
-      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-
-    if (mode !== 'max' && cube) cube.style.transform = '';
     armReveal();
   }
 
-  var cube = document.querySelector('[data-parallax]');
-  var saved = null;
-  try { saved = localStorage.getItem('ors-motion'); } catch (e) {}
   var prefersReduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia &&
     window.matchMedia('(pointer: fine)').matches;
 
-  setMotion(saved || (prefersReduced ? 'zero' : 'max'), false);
+  // The footer switch is gone: motion follows the visitor's OS setting.
+  // Clear any choice saved by the old switch so nobody is stuck on Zero.
+  try { localStorage.removeItem('ors-motion'); } catch (e) {}
+  setMotion(prefersReduced ? 'zero' : 'max', false);
 
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-motion-btn]');
-    if (btn) setMotion(btn.getAttribute('data-motion-btn'), true);
-  });
 
   /* --------------------------------------------------- sticky header
      A sentinel + IntersectionObserver beats a scroll listener: no work
@@ -173,29 +92,6 @@
         hdr.classList.toggle('is-scrolled', window.scrollY > 24);
       }, { passive: true });
     }
-  }
-
-  /* ------------------------------------------------------ hero parallax
-     Pointer-driven, rAF-batched, and skipped entirely on touch devices
-     where there is no cursor to follow.                                 */
-  if (cube && finePointer) {
-    var pending = false;
-    var px = 0;
-    var py = 0;
-
-    window.addEventListener('mousemove', function (e) {
-      if (motion() !== 'max') return;
-      px = e.clientX / window.innerWidth - 0.5;
-      py = e.clientY / window.innerHeight - 0.5;
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () {
-        pending = false;
-        cube.style.transform =
-          'translate3d(' + (px * 20).toFixed(1) + 'px,' + (py * 14).toFixed(1) + 'px,0)' +
-          ' rotateX(' + (-py * 5).toFixed(1) + 'deg) rotateY(' + (px * 7).toFixed(1) + 'deg)';
-      });
-    }, { passive: true });
   }
 
   /* ------------------------------------------------------------ drawer */
@@ -364,47 +260,6 @@
     el.focus({ preventScroll: true });
   });
 
-  /* ---------------------------------------------------------- marquee
-     The strip has to be at least twice the viewport wide or the -50%
-     translate lands on empty space and snaps — which is what the reset
-     was. Clone the sequence until it covers any screen, then derive the
-     duration from the measured width so the speed is identical whether
-     you're on a phone or an ultrawide.                                  */
-  var track = document.querySelector('[data-marquee]');
-  if (track && track.firstElementChild) {
-    var seq = track.firstElementChild;
-    var SEC_PER_SEQ = 18; // one sequence-width of travel per 18s of runtime
-
-    var fitMarquee = function () {
-      // Natural text width is fractional. Left alone, every copy lands on a
-      // sub-pixel boundary and the -50% wrap resamples slightly differently
-      // from the start frame — a faint shimmer at the loop point. Pinning the
-      // sequence to a whole pixel makes the wrap frame bit-identical.
-      seq.style.width = '';
-      var w = Math.ceil(seq.getBoundingClientRect().width);
-      if (!w) return;
-      seq.style.width = w + 'px';
-
-      // -50% travels half the track, so the copy count must be even.
-      var need = Math.ceil((window.innerWidth * 2) / w);
-      if (need % 2) need++;
-      if (need < 2) need = 2;
-
-      while (track.children.length > 1) track.removeChild(track.lastElementChild);
-      for (var n = 1; n < need; n++) track.appendChild(seq.cloneNode(true));
-      track.style.animationDuration = (SEC_PER_SEQ * need) + 's';
-    };
-
-    fitMarquee();
-    // Web fonts change the measured width, so re-fit once they land.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMarquee);
-    var mqT;
-    window.addEventListener('resize', function () {
-      clearTimeout(mqT);
-      mqT = setTimeout(fitMarquee, 200);
-    }, { passive: true });
-  }
-
   /* Filtering can cancel pending easing, and the lightbox uses the same
      shell lock as the drawer. */
   window.ORS = window.ORS || {};
@@ -455,7 +310,7 @@
     copyBtn.addEventListener('click', function () {
       var email = copyBtn.getAttribute('data-copy-email');
       var done = function () { announce('Copied ' + email); };
-      var failed = function () { announce('Copy failed — the address is ' + email); };
+      var failed = function () { announce('Copy failed. The address is ' + email); };
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(email).then(done, failed);

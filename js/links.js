@@ -55,7 +55,7 @@
 
     /* pack listings — "View on BuiltByBit" */
     'pack-iconz': 'https://builtbybit.com/resources/all-your-iconz-120-icons-3d-models.130441/',
-    'pack-claim': 'https://builtbybit.com/resources/all-your-iconz-120-icons-3d-models.130441/' // PLACEHOLDER until Claim Iconz launches
+    'pack-claim': 'https://builtbybit.com/resources/claim-iconz-30-icons-3d-models.133946/'
   };
 
   var anchors = document.querySelectorAll('[data-link]');

@@ -1,0 +1,4 @@
+/* Hallmark · page: 404 · shape: Index-First, the three ways back as the page · hero: Banner */
+.lost .card__title { font-size: var(--text-section); line-height: 1; color: var(--color-accent-hi); text-shadow: 3px 3px 0 var(--color-shadow); }
+.lost .card__body { gap: var(--space-md); padding: var(--space-xl); }
+.lost { padding-top: 0; }
